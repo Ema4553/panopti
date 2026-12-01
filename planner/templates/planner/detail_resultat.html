@@ -1,0 +1,137 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Résultat de découpe - {{ resultat.projet.nom }}</title>
+</head>
+<body>
+
+    <header>
+        <h1>Résultat de découpe</h1>
+        <h2>{{ resultat.projet.nom }}</h2>
+    </header>
+
+    <main>
+
+        <!-- Informations du projet -->
+        <section>
+            <h2>Informations du projet</h2>
+
+            <p>
+                <strong>Panneau :</strong>
+                {{ resultat.projet.panneau_type.nom }}
+            </p>
+
+            <p>
+                <strong>Dimensions :</strong>
+                {{ resultat.projet.panneau_type.longueur }} ×
+                {{ resultat.projet.panneau_type.largeur }} mm
+            </p>
+
+            <p>
+                <strong>Épaisseur :</strong>
+                {{ resultat.projet.panneau_type.epaisseur }} mm
+            </p>
+
+            <p>
+                <strong>Date du calcul :</strong>
+                {{ resultat.calcule_le|date:"d/m/Y à H:i" }}
+            </p>
+        </section>
+
+        <!-- Statistiques globales -->
+        <section>
+            <h2>Statistiques</h2>
+
+            <p>
+                <strong>Nombre de panneaux utilisés :</strong>
+                {{ resultat.nb_panneaux_utilises }}
+            </p>
+
+            <p>
+                <strong>Taux de chute global :</strong>
+                {{ resultat.taux_chute_global }} %
+            </p>
+
+            <p>
+                <strong>Durée du calcul :</strong>
+                {{ resultat.duree_ms }} ms
+            </p>
+
+            <p>
+                <strong>Statut :</strong>
+                {{ resultat.get_statut_display }}
+            </p>
+        </section>
+
+        <!-- Panneaux et pièces placées -->
+        <section>
+            <h2>Plans de découpe</h2>
+
+            {% for panneau in resultat.panneaux_utilises.all %}
+                <article>
+                    <h3>Panneau n°{{ panneau.numero_ordre }}</h3>
+
+                    <p>
+                        <strong>Taux d'utilisation :</strong>
+                        {{ panneau.taux_utilisation }} %
+                    </p>
+
+                    <h4>Pièces placées</h4>
+
+                    {% for placement in panneau.placements.all %}
+                        <div>
+                            <p>
+                                <strong>{{ placement.piece_requise.designation }}</strong>
+                                (exemplaire {{ placement.numero_exemplaire_piece }})
+                            </p>
+
+                            <ul>
+                                <li>Position X : {{ placement.x }} mm</li>
+                                <li>Position Y : {{ placement.y }} mm</li>
+                                <li>Largeur : {{ placement.largeur }} mm</li>
+                                <li>Longueur : {{ placement.longueur }} mm</li>
+                                <li>
+                                    Orientation :
+                                    {% if placement.est_retournee %}
+                                        Retournée (90°)
+                                    {% else %}
+                                        Normale (0°)
+                                    {% endif %}
+                                </li>
+                            </ul>
+                        </div>
+                    {% empty %}
+                        <p>Aucune pièce placée sur ce panneau.</p>
+                    {% endfor %}
+                </article>
+            {% empty %}
+                <p>Aucun panneau n'a pu être utilisé.</p>
+            {% endfor %}
+        </section>
+
+        <!-- Pièces non placées -->
+        <section>
+            <h2>Pièces non placées</h2>
+
+            {% for piece in resultat.pieces_non_placees.all %}
+                <p>
+                    {{ piece.piece_requise.designation }}
+                    (exemplaire {{ piece.numero_exemplaire_piece }})
+                </p>
+            {% empty %}
+                <p>Toutes les pièces ont été placées avec succès !</p>
+            {% endfor %}
+        </section>
+
+        <a href="{% url 'planner:creer_projet' %}">
+            Créer un nouveau projet
+        </a>
+
+    </main>
+
+</body>
+</html>

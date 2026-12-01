@@ -1,4 +1,4 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.db import transaction
 
 from .forms import (
@@ -7,7 +7,8 @@ from .forms import (
     ProjetForm,
 )
 
-from .models import PieceRequise
+from .models import PieceRequise, ResultatDuCalcul
+from .services.persistence import executer_et_sauvegarder_decoupe
 
 # ------------------------------------------------------------------------------------------------
 # Définition de la fonction permettant de créer un projet avec le type de panneau utilisé, les pièces qui sont requises et les options de coupe qui ont été renseignés par l'utilisateur
@@ -30,8 +31,12 @@ def creer_projet(request):
                 options = options_form.save(commit=False) # car le projet n'existe pas encore (clé étrangère) alors cela prépare les options mais ne les enregistre pas encore, comme pour les pièces
                 options.projet = projet
                 options.save()
+
+                resultat = executer_et_sauvegarder_decoupe(projet=projet, options=options) # exécution + sauvegarde du calcul
+
+            return redirect("planner:detail_resultat", resultat_id=resultat.pk)
             #return redirect("planner:detail_projet", projet_id=projet.id)    TODO : à remettre à la fin du test
-            return redirect("planner:creer_projet")
+            # return redirect("planner:creer_projet")
 
     else:
         projet_form = ProjetForm()
@@ -45,3 +50,18 @@ def creer_projet(request):
     }
 
     return render(request, "planner/creer_projet.html", context)
+
+
+def detail_resultat(request, resultat_id):
+    resultat = get_object_or_404(ResultatDuCalcul.objects.select_related(
+        "projet",
+        "projet__panneau_type",
+        "options_coupe",
+    ).prefetch_related(
+        "panneaux_utilises__placements__piece_requise",
+        "pieces_non_placees__piece_requise",
+    ), pk=resultat_id)
+
+    context = {"resultat": resultat}
+
+    return render(request, "planner/detail_resultat.html", context)
